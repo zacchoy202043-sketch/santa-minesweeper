@@ -175,6 +175,80 @@
     }
   }
 
+  // Festive lose message state
+  let festiveTimers = [];
+
+  function clearFestiveTimers() {
+    for (const id of festiveTimers) {
+      clearTimeout(id);
+    }
+    festiveTimers = [];
+  }
+
+  function makeWordTokens(text, cls) {
+    return Array.from(text, (ch) => ({ ch, cls }));
+  }
+
+  function applyFestiveLoseMessage() {
+    clearFestiveTimers();
+    const totalCells = width * height;
+    const numberIndices = [];
+    for (let i = 0; i < totalCells; i++) {
+      const cell = board[i];
+      if (cell.revealed && !cell.mine && !cell.wrongFlag && cell.adjacent > 0) {
+        numberIndices.push(i);
+      }
+    }
+
+    const n = numberIndices.length;
+    if (n === 0) return;
+
+    const merry = makeWordTokens('Merry', 'festive-xmas-red');
+    const xmas = makeWordTokens('Xmas', 'festive-xmas-green');
+    const happy = makeWordTokens('Happy', 'festive-ny-gold');
+    const newWord = makeWordTokens('New', 'festive-ny-blue');
+    const year = makeWordTokens('Year', 'festive-ny-gold');
+    const yearNum = makeWordTokens('2027', 'festive-ny-red');
+
+    let tokens;
+    if (n >= 25) {
+      tokens = [...merry, ...xmas, ...happy, ...newWord, ...year, ...yearNum];
+    } else if (n >= 21) {
+      tokens = [...merry, ...xmas, ...happy, ...newWord, ...year];
+    } else if (n >= 9) {
+      tokens = [...merry, ...xmas];
+    } else if (n >= 5) {
+      tokens = merry;
+    } else {
+      tokens = merry.slice(0, n);
+    }
+
+    // Randomly pick distinct revealed number cells via Fisher-Yates partial shuffle
+    const count = tokens.length;
+    for (let i = 0; i < count; i++) {
+      const j = i + Math.floor(Math.random() * (numberIndices.length - i));
+      const tmp = numberIndices[i];
+      numberIndices[i] = numberIndices[j];
+      numberIndices[j] = tmp;
+    }
+
+    // Sort picked cells in reading order (top-to-bottom, left-to-right)
+    const picked = numberIndices.slice(0, count).sort((a, b) => a - b);
+
+    picked.forEach((cellIdx, orderIdx) => {
+      const token = tokens[orderIdx];
+      const timerId = setTimeout(() => {
+        if (gameState !== 'lost') return;
+        const el = cellEls[cellIdx];
+        if (!el) return;
+        el.className = `cell revealed festive-char ${token.cls}`;
+        el.innerHTML = `<span class="festive-glyph">${token.ch}</span>`;
+        el.setAttribute('aria-label', token.ch);
+      }, 120 + orderIdx * 35);
+      festiveTimers.push(timerId);
+    });
+  }
+
   // Modals
   const customModal = document.getElementById('custom-modal');
   const bestModal = document.getElementById('best-modal');
@@ -351,6 +425,7 @@
   // Board setup
   function initGame() {
     stopTimer();
+    clearFestiveTimers();
     clearPressed();
     leftDown = false;
     rightDown = false;
@@ -635,6 +710,8 @@
         renderCell(i);
       }
     }
+
+    applyFestiveLoseMessage();
   }
 
   function checkWin() {
