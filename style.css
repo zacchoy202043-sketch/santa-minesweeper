@@ -1,0 +1,573 @@
+:root {
+  --bg-page: #ffffff;
+  --win-gray: #c0c0c0;
+  --win-light: #ffffff;
+  --win-dark: #808080;
+  --win-darker: #000000;
+  --win-blue: #000080;
+  --win-blue-light: #1084d0;
+  --mine-red: #ff0000;
+
+  /* Default Zoom: 150% */
+  --cell-size: 24px;
+  --cell-bevel: 3px;
+  --face-size: 38px;
+  --digit-w: 19px;
+  --digit-h: 34px;
+  --num-font: 17px;
+  --frame-bevel: 4px;
+  --panel-bevel: 3px;
+  --inner-pad: 8px;
+}
+
+.zoom-100 {
+  --cell-size: 16px;
+  --cell-bevel: 2px;
+  --face-size: 26px;
+  --digit-w: 13px;
+  --digit-h: 23px;
+  --num-font: 12px;
+  --frame-bevel: 3px;
+  --panel-bevel: 2px;
+  --inner-pad: 6px;
+}
+
+.zoom-150 {
+  --cell-size: 24px;
+  --cell-bevel: 3px;
+  --face-size: 38px;
+  --digit-w: 19px;
+  --digit-h: 34px;
+  --num-font: 17px;
+  --frame-bevel: 4px;
+  --panel-bevel: 3px;
+  --inner-pad: 8px;
+}
+
+.zoom-200 {
+  --cell-size: 32px;
+  --cell-bevel: 4px;
+  --face-size: 50px;
+  --digit-w: 26px;
+  --digit-h: 46px;
+  --num-font: 22px;
+  --frame-bevel: 5px;
+  --panel-bevel: 4px;
+  --inner-pad: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: #000000;
+  font-family: 'Segoe UI', Tahoma, Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-font-smoothing: none;
+}
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 32px;
+  gap: 10px;
+}
+
+.game-container {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: calc(100vw - 32px);
+}
+
+/* Classic Menu Bar above game frame (matches minesweeperonline.com) */
+.menu-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--win-gray);
+  border-top: 2px solid var(--win-light);
+  border-left: 2px solid var(--win-light);
+  border-right: 2px solid var(--win-dark);
+  border-bottom: 1px solid var(--win-dark);
+  padding: 2px 4px;
+  user-select: none;
+  position: relative;
+  z-index: 40;
+}
+
+.menu-item {
+  position: relative;
+}
+
+.menu-trigger {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #000000;
+  cursor: pointer;
+}
+
+.menu-trigger:hover,
+.menu-item.open .menu-trigger {
+  background: var(--win-blue);
+  color: #ffffff;
+}
+
+.menu-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 196px;
+  background: var(--win-gray);
+  border-top: 2px solid var(--win-light);
+  border-left: 2px solid var(--win-light);
+  border-right: 2px solid var(--win-darker);
+  border-bottom: 2px solid var(--win-darker);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.28);
+  padding: 2px;
+  z-index: 50;
+}
+
+.menu-item.open .menu-dropdown {
+  display: flex;
+  flex-direction: column;
+}
+
+.dropdown-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #000000;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 10px 4px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dropdown-btn:hover {
+  background: var(--win-blue);
+  color: #ffffff;
+}
+
+.dropdown-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check-mark {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.shortcut {
+  color: inherit;
+  opacity: 0.78;
+  font-size: 11px;
+}
+
+.dropdown-sep {
+  height: 0;
+  border-top: 1px solid var(--win-dark);
+  border-bottom: 1px solid var(--win-light);
+  margin: 3px 2px;
+}
+
+/* Main classic Minesweeper Window Frame */
+.board-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.game-window {
+  display: inline-block;
+  background: var(--win-gray);
+  border-top: var(--frame-bevel) solid var(--win-light);
+  border-left: var(--frame-bevel) solid var(--win-light);
+  border-right: var(--frame-bevel) solid var(--win-dark);
+  border-bottom: var(--frame-bevel) solid var(--win-dark);
+  padding: var(--inner-pad);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Sunken Top Status Header */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 7px;
+  margin-bottom: var(--inner-pad);
+  background: var(--win-gray);
+  border-top: var(--panel-bevel) solid var(--win-dark);
+  border-left: var(--panel-bevel) solid var(--win-dark);
+  border-right: var(--panel-bevel) solid var(--win-light);
+  border-bottom: var(--panel-bevel) solid var(--win-light);
+}
+
+/* 7-Segment LED Displays */
+.led-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  background: #000000;
+  padding: 2px;
+  border-top: 1px solid var(--win-dark);
+  border-left: 1px solid var(--win-dark);
+  border-right: 1px solid var(--win-light);
+  border-bottom: 1px solid var(--win-light);
+  flex-shrink: 0;
+}
+
+.led-digit {
+  display: block;
+  width: var(--digit-w);
+  height: var(--digit-h);
+}
+
+/* Center Face Reset Button */
+.face-button {
+  width: var(--face-size);
+  height: var(--face-size);
+  padding: 2px;
+  background: var(--win-gray);
+  border-top: var(--panel-bevel) solid var(--win-light);
+  border-left: var(--panel-bevel) solid var(--win-light);
+  border-right: var(--panel-bevel) solid var(--win-dark);
+  border-bottom: var(--panel-bevel) solid var(--win-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.face-button:active,
+.face-button.pressed {
+  border-top: var(--panel-bevel) solid var(--win-dark);
+  border-left: var(--panel-bevel) solid var(--win-dark);
+  border-right: var(--panel-bevel) solid var(--win-light);
+  border-bottom: var(--panel-bevel) solid var(--win-light);
+}
+
+.face-button:active .face-icon,
+.face-button.pressed .face-icon {
+  transform: translate(1px, 1px);
+}
+
+.face-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Sunken Minefield Grid */
+.minefield {
+  display: grid;
+  background: var(--win-dark);
+  border-top: var(--panel-bevel) solid var(--win-dark);
+  border-left: var(--panel-bevel) solid var(--win-dark);
+  border-right: var(--panel-bevel) solid var(--win-light);
+  border-bottom: var(--panel-bevel) solid var(--win-light);
+  line-height: 0;
+  touch-action: manipulation;
+}
+
+.cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--win-gray);
+  border-top: var(--cell-bevel) solid var(--win-light);
+  border-left: var(--cell-bevel) solid var(--win-light);
+  border-right: var(--cell-bevel) solid var(--win-dark);
+  border-bottom: var(--cell-bevel) solid var(--win-dark);
+  font-family: Arial, 'Helvetica Neue', sans-serif;
+  font-weight: 900;
+  font-size: var(--num-font);
+  line-height: 1;
+  cursor: default;
+  overflow: hidden;
+}
+
+.cell.revealed,
+.cell.pressed {
+  border: none;
+  border-top: 1px solid var(--win-dark);
+  border-left: 1px solid var(--win-dark);
+  background: var(--win-gray);
+}
+
+.cell.mine-hit {
+  background: var(--mine-red);
+}
+
+.cell.question {
+  color: #000000;
+  font-size: calc(var(--num-font) * 0.92);
+  font-weight: 800;
+}
+
+.cell-icon {
+  display: block;
+  width: 86%;
+  height: 86%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.cell.mine-hit .icon-mine,
+.cell.mine-revealed .icon-mine {
+  width: 88%;
+  height: 88%;
+}
+
+.icon-wrong-x {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Classic Windows Minesweeper Number Colors */
+.cell.n1 { color: #0000ff; }
+.cell.n2 { color: #008000; }
+.cell.n3 { color: #ff0000; }
+.cell.n4 { color: #000080; }
+.cell.n5 { color: #800000; }
+.cell.n6 { color: #008080; }
+.cell.n7 { color: #000000; }
+.cell.n8 { color: #808080; }
+
+/* Compact Quick Controls Hint below board */
+.controls-hint {
+  font-size: 12px;
+  color: #444444;
+  text-align: center;
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+.controls-hint strong {
+  color: #111111;
+}
+
+.controls-hint .sep {
+  margin: 0 6px;
+  color: #999999;
+}
+
+/* Classic Windows 95/98 Modal Dialogs */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.win-dialog {
+  width: 100%;
+  max-width: 340px;
+  background: var(--win-gray);
+  border-top: 2px solid var(--win-light);
+  border-left: 2px solid var(--win-light);
+  border-right: 2px solid var(--win-darker);
+  border-bottom: 2px solid var(--win-darker);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+  padding: 2px;
+}
+
+.win-dialog-wide {
+  max-width: 400px;
+}
+
+.dialog-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, var(--win-blue), var(--win-blue-light));
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 3px 4px 3px 8px;
+  user-select: none;
+}
+
+.dialog-close {
+  width: 18px;
+  height: 16px;
+  padding: 0;
+  background: var(--win-gray);
+  color: #000000;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  border-top: 1px solid var(--win-light);
+  border-left: 1px solid var(--win-light);
+  border-right: 1px solid var(--win-darker);
+  border-bottom: 1px solid var(--win-darker);
+  cursor: pointer;
+}
+
+.dialog-close:active {
+  border-top: 1px solid var(--win-darker);
+  border-left: 1px solid var(--win-darker);
+  border-right: 1px solid var(--win-light);
+  border-bottom: 1px solid var(--win-light);
+}
+
+.dialog-body {
+  padding: 14px 16px 12px;
+  font-size: 12px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 10px;
+}
+
+.form-row label {
+  font-weight: 600;
+}
+
+.win-input {
+  width: 84px;
+  padding: 3px 5px;
+  background: #ffffff;
+  color: #000000;
+  border-top: 2px solid var(--win-dark);
+  border-left: 2px solid var(--win-dark);
+  border-right: 2px solid var(--win-light);
+  border-bottom: 2px solid var(--win-light);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.win-input-wide {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.dialog-note {
+  margin: 4px 0 0;
+  color: #333333;
+  font-size: 11px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.win-button {
+  min-width: 72px;
+  padding: 4px 12px;
+  background: var(--win-gray);
+  color: #000000;
+  font-family: inherit;
+  font-size: 12px;
+  border-top: 2px solid var(--win-light);
+  border-left: 2px solid var(--win-light);
+  border-right: 2px solid var(--win-darker);
+  border-bottom: 2px solid var(--win-darker);
+  cursor: pointer;
+}
+
+.win-button:active {
+  border-top: 2px solid var(--win-darker);
+  border-left: 2px solid var(--win-darker);
+  border-right: 2px solid var(--win-light);
+  border-bottom: 2px solid var(--win-light);
+}
+
+.win-button:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
+}
+
+.best-table,
+.controls-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.best-table td,
+.best-table th,
+.controls-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #a0a0a0;
+  text-align: left;
+}
+
+.best-table th {
+  font-weight: 700;
+}
+
+.controls-table td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
+  width: 44%;
+}
+
+.win-summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.win-summary strong {
+  color: var(--win-blue);
+}
+
+/* Snow Burst Particle Overlay */
+#snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
+}

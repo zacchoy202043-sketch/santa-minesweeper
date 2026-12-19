@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minesweeper</title>
+  <link rel="icon" type="image/png" href="assets/mine-boom.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page-shell">
+    <div id="game-container" class="game-container zoom-150">
+      <!-- Classic Menu Bar -->
+      <nav class="menu-bar" aria-label="Game menu">
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Game</button>
+          <div class="menu-dropdown" role="menu">
+            <button type="button" class="dropdown-btn" id="action-new" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>New</span>
+              <span class="shortcut">F2</span>
+            </button>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="dropdown-btn" data-difficulty="beginner" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>Beginner (9×9, 10)</span>
+            </button>
+            <button type="button" class="dropdown-btn" data-difficulty="intermediate" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>Intermediate (16×16, 40)</span>
+            </button>
+            <button type="button" class="dropdown-btn" data-difficulty="expert" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>Expert (30×16, 99)</span>
+            </button>
+            <button type="button" class="dropdown-btn" id="action-custom" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>Custom...</span>
+            </button>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="dropdown-btn" id="action-marks" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark" id="check-marks"></span>Marks (?)</span>
+            </button>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="dropdown-btn" id="action-best" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>Best Times...</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Display</button>
+          <div class="menu-dropdown" role="menu">
+            <button type="button" class="dropdown-btn" data-zoom="100" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>100%</span>
+            </button>
+            <button type="button" class="dropdown-btn" data-zoom="150" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>150%</span>
+            </button>
+            <button type="button" class="dropdown-btn" data-zoom="200" role="menuitem">
+              <span class="dropdown-label"><span class="check-mark"></span>200%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-item">
+          <button type="button" class="menu-trigger" id="action-controls">Controls</button>
+        </div>
+      </nav>
+
+      <!-- Classic Windows Minesweeper Window -->
+      <div class="board-scroll">
+        <section id="game-window" class="game-window" aria-label="Minesweeper board">
+          <header class="status-bar">
+            <div id="mine-counter" class="led-display" aria-label="Mines remaining"></div>
+            <button type="button" id="face-button" class="face-button" title="New game (F2)" aria-label="New game"></button>
+            <div id="timer-counter" class="led-display" aria-label="Elapsed seconds"></div>
+          </header>
+          <div id="minefield" class="minefield" role="grid" aria-label="Minefield grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <p class="controls-hint">
+      <strong>Left-click</strong> Reveal<span class="sep">·</span>
+      <strong>Right-click</strong> Flag / ?<span class="sep">·</span>
+      <strong>Left+Right / Middle-click</strong> Chord<span class="sep">·</span>
+      <strong>Space</strong> Flag or Chord<span class="sep">·</span>
+      <strong>F2</strong> New Game
+    </p>
+  </main>
+
+  <!-- Custom Field Dialog -->
+  <div id="custom-modal" class="modal-backdrop" hidden>
+    <div class="win-dialog" role="dialog" aria-modal="true" aria-labelledby="custom-title">
+      <div class="dialog-titlebar">
+        <span id="custom-title">Custom Field</span>
+        <button type="button" class="dialog-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="custom-form">
+        <div class="dialog-body">
+          <div class="form-row">
+            <label for="custom-width">Width (9–50):</label>
+            <input id="custom-width" class="win-input" type="number" min="9" max="50" value="9" required>
+          </div>
+          <div class="form-row">
+            <label for="custom-height">Height (9–30):</label>
+            <input id="custom-height" class="win-input" type="number" min="9" max="30" value="9" required>
+          </div>
+          <div class="form-row">
+            <label for="custom-mines">Mines:</label>
+            <input id="custom-mines" class="win-input" type="number" min="1" max="1499" value="10" required>
+          </div>
+          <p class="dialog-note">Mines are automatically clamped between 1 and width × height − 1.</p>
+        </div>
+        <div class="dialog-actions">
+          <button type="submit" class="win-button">OK</button>
+          <button type="button" class="win-button" data-close-modal>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Best Times Dialog -->
+  <div id="best-modal" class="modal-backdrop" hidden>
+    <div class="win-dialog" role="dialog" aria-modal="true" aria-labelledby="best-title">
+      <div class="dialog-titlebar">
+        <span id="best-title">Fastest Mine Sweepers</span>
+        <button type="button" class="dialog-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <table class="best-table">
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>Time</th>
+              <th>Name</th>
+            </tr>
+          </thead>
+          <tbody id="best-table-body"></tbody>
+        </table>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="win-button" id="reset-best-btn">Reset Scores</button>
+        <button type="button" class="win-button" data-close-modal>OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Dialog -->
+  <div id="controls-modal" class="modal-backdrop" hidden>
+    <div class="win-dialog win-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+      <div class="dialog-titlebar">
+        <span id="controls-title">Controls</span>
+        <button type="button" class="dialog-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <table class="controls-table">
+          <tbody>
+            <tr><td>Left-click</td><td>Reveal a square (first click is always safe).</td></tr>
+            <tr><td>Right-click</td><td>Cycle Blank → Flag → Question mark (?).</td></tr>
+            <tr><td>Left + Right / Middle-click</td><td>Chord: reveal neighbors when adjacent flags match the number.</td></tr>
+            <tr><td>Left-click on number</td><td>Also chords when adjacent flags match the number.</td></tr>
+            <tr><td>Spacebar</td><td>Flag/unflag hovered square, or chord hovered revealed number.</td></tr>
+            <tr><td>F2 / Santa face</td><td>Start a new game.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="win-button" data-close-modal>OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win Dialog -->
+  <div id="win-modal" class="modal-backdrop" hidden>
+    <div class="win-dialog" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="dialog-titlebar">
+        <span id="win-title">You Win!</span>
+        <button type="button" class="dialog-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <p id="win-summary" class="win-summary"></p>
+        <div id="win-record-block" hidden>
+          <label for="win-name-input"><strong>New Best Time!</strong> Enter your name:</label>
+          <input id="win-name-input" class="win-input win-input-wide" type="text" maxlength="24" value="Anonymous">
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="win-button" id="win-new-btn">New Game</button>
+        <button type="button" class="win-button" id="win-ok-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <script src="icons.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
