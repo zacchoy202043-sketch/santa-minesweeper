@@ -175,22 +175,100 @@
     }
   }
 
-  // Festive lose message state
-  let festiveTimers = [];
-
-  function clearFestiveTimers() {
-    for (const id of festiveTimers) {
-      clearTimeout(id);
-    }
-    festiveTimers = [];
+  function makeWordTokens(text, cls) {
+    return Array.from(text, (ch, idx) => ({ ch, cls, wordStart: idx === 0 }));
   }
 
-  function makeWordTokens(text, cls) {
-    return Array.from(text, (ch) => ({ ch, cls }));
+  function festiveStepCost(idxA, idxB, sameWord) {
+    const x1 = idxA % width;
+    const y1 = Math.floor(idxA / width);
+    const x2 = idxB % width;
+    const y2 = Math.floor(idxB / width);
+    const dy = y2 - y1;
+    const dx = x2 - x1;
+
+    if (dy === 0 && dx === 1) {
+      return sameWord ? 0 : 0.4;
+    }
+    if (dy === 0 && dx === 2) {
+      return sameWord ? 4 : 0.1;
+    }
+    if (dy === 0 && dx > 2) {
+      return sameWord ? dx * 3 + 4 : dx * 0.8 + 1;
+    }
+    if (dy === 1) {
+      return sameWord ? 6 + Math.abs(x2 - x1) * 0.5 : 1.2 + Math.abs(x2 - x1) * 0.15;
+    }
+    const dist = Math.abs(x2 - x1) + dy * 2.5;
+    return sameWord ? dist * 3 + 10 : dist * 1.2 + 2;
+  }
+
+  function pickContiguousFestiveIndices(numberIndices, tokens) {
+    const n = numberIndices.length;
+    const count = tokens.length;
+    if (count === n) return numberIndices.slice();
+
+    const dp = new Array(count);
+    const parent = new Array(count);
+    for (let k = 0; k < count; k++) {
+      dp[k] = new Float64Array(n);
+      dp[k].fill(Infinity);
+      parent[k] = new Int32Array(n);
+      parent[k].fill(-1);
+    }
+
+    const maxEnd0 = n - count;
+    for (let i = 0; i <= maxEnd0; i++) {
+      dp[0][i] = Math.random() * 0.6;
+    }
+
+    for (let k = 1; k < count; k++) {
+      const sameWord = !tokens[k].wordStart;
+      const maxI = n - (count - k);
+      for (let i = k; i <= maxI; i++) {
+        const minPrev = Math.max(k - 1, i - 45);
+        let best = Infinity;
+        let bestPrev = -1;
+        const currCell = numberIndices[i];
+        for (let prev = minPrev; prev < i; prev++) {
+          const prevCost = dp[k - 1][prev];
+          if (prevCost === Infinity) continue;
+          const cand = prevCost + festiveStepCost(numberIndices[prev], currCell, sameWord);
+          if (cand < best) {
+            best = cand;
+            bestPrev = prev;
+          }
+        }
+        dp[k][i] = best;
+        parent[k][i] = bestPrev;
+      }
+    }
+
+    const lastRow = dp[count - 1];
+    let bestCost = Infinity;
+    for (let i = count - 1; i < n; i++) {
+      if (lastRow[i] < bestCost) {
+        bestCost = lastRow[i];
+      }
+    }
+
+    const candidates = [];
+    for (let i = count - 1; i < n; i++) {
+      if (lastRow[i] <= bestCost + 1.0) {
+        candidates.push(i);
+      }
+    }
+
+    let endIdx = candidates[Math.floor(Math.random() * candidates.length)];
+    const picked = new Array(count);
+    for (let k = count - 1; k >= 0; k--) {
+      picked[k] = numberIndices[endIdx];
+      endIdx = parent[k][endIdx];
+    }
+    return picked;
   }
 
   function applyFestiveLoseMessage() {
-    clearFestiveTimers();
     const totalCells = width * height;
     const numberIndices = [];
     for (let i = 0; i < totalCells; i++) {
@@ -223,30 +301,18 @@
       tokens = merry.slice(0, n);
     }
 
-    // Randomly pick distinct revealed number cells via Fisher-Yates partial shuffle
-    const count = tokens.length;
-    for (let i = 0; i < count; i++) {
-      const j = i + Math.floor(Math.random() * (numberIndices.length - i));
-      const tmp = numberIndices[i];
-      numberIndices[i] = numberIndices[j];
-      numberIndices[j] = tmp;
-    }
+    const picked = pickContiguousFestiveIndices(numberIndices, tokens);
 
-    // Sort picked cells in reading order (top-to-bottom, left-to-right)
-    const picked = numberIndices.slice(0, count).sort((a, b) => a - b);
-
-    picked.forEach((cellIdx, orderIdx) => {
+    // Apply all letters simultaneously
+    for (let orderIdx = 0; orderIdx < picked.length; orderIdx++) {
+      const cellIdx = picked[orderIdx];
       const token = tokens[orderIdx];
-      const timerId = setTimeout(() => {
-        if (gameState !== 'lost') return;
-        const el = cellEls[cellIdx];
-        if (!el) return;
-        el.className = `cell revealed festive-char ${token.cls}`;
-        el.innerHTML = `<span class="festive-glyph">${token.ch}</span>`;
-        el.setAttribute('aria-label', token.ch);
-      }, 120 + orderIdx * 35);
-      festiveTimers.push(timerId);
-    });
+      const el = cellEls[cellIdx];
+      if (!el) continue;
+      el.className = `cell revealed festive-char ${token.cls}`;
+      el.innerHTML = `<span class="festive-glyph">${token.ch}</span>`;
+      el.setAttribute('aria-label', token.ch);
+    }
   }
 
   // Modals
@@ -425,7 +491,6 @@
   // Board setup
   function initGame() {
     stopTimer();
-    clearFestiveTimers();
     clearPressed();
     leftDown = false;
     rightDown = false;
